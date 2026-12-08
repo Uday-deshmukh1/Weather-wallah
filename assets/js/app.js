@@ -1,3 +1,5 @@
+import { translations } from "../../lang/translation.js";
+import { startLocationWeather } from "./modules/location-weather.mjs";
 import CITY from "./City.js";
 import { weather, userLang } from "./modules/weather-core.js";
 import { toastFunction } from "./modules/toast.js";
@@ -88,22 +90,12 @@ function initScrollTop() {
 
 // ===== LOCATION & WEATHER =====
 function initLocationAndWeather() {
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      (position) => { weather.fetchWeather(null, position.coords.latitude, position.coords.longitude); },
-      (error) => {
-        let msg = error.code === error.PERMISSION_DENIED
-          ? translations[userLang].permissionDenied
-          : translations[userLang].locationError;
-        toastFunction(msg, "error", 5000);
-        weather.fetchWeather("London");
-      },
-      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-    );
-  } else {
-    toastFunction(translations[userLang].notSupported, "error", 5000);
-    weather.fetchWeather("London");
-  }
+  startLocationWeather({
+    geolocation: navigator.geolocation,
+    weather,
+    notify: toastFunction,
+    messages: translations[userLang] || translations['en-US'] || {}
+  });
 }
 
 // ===== THEME MANAGER =====
