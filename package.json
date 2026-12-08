@@ -1,15 +1,17 @@
 {
   "name": "weather-waala",
   "version": "1.0.0",
-  "description": "Weather Wallah — Simple Weather Dashboard by Uday Deshmukh",
+  "description": "Weather Wallah \u00e2\u20ac\u201d Simple Weather Dashboard by Uday Deshmukh",
   "main": "index.html",
   "scripts": {
     "dev": "gulp sync",
-    "start": "npm run dev"
+    "start": "npm run dev",
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs",
+    "check": "node --check assets/js/modules/weather-core.js"
   },
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "https://github.com/Uday-deshmukh1/Weather-wallah.git"
   },
   "author": "Uday Deshmukh",
   "license": "SEE LICENSE IN LICENSE",

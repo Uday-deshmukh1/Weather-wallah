@@ -1,5 +1,7 @@
 # Weather Wallah
 
+[![Weather checks](https://github.com/Uday-deshmukh1/Weather-wallah/actions/workflows/checks.yml/badge.svg)](https://github.com/Uday-deshmukh1/Weather-wallah/actions/workflows/checks.yml)
+
 A browser-based weather dashboard that combines current conditions, forecast summaries, air quality and a satellite map in one interface.
 
 ## The problem
@@ -17,7 +19,7 @@ Planning a commute or an outdoor activity often means checking several sources f
 - Clothing, food and activity suggestions based on weather conditions.
 - Responsive dark interface and translation resources.
 
-**Forecast detail:** the implementation requests OpenWeatherMap's `/data/2.5/forecast` endpoint. The daily panel groups the records it receives; despite the internal “7-day” naming, it does not establish seven days of forecast coverage.
+**Forecast detail:** OpenWeatherMap provides five days in three-hour steps. Daily cards group available samples using the selected city's UTC offset; partial first and last days may appear. Displayed highs/lows summarize those samples, not a separate daily forecast product. [Provider documentation](https://openweathermap.org/forecast5).
 
 ## Tech stack
 
@@ -80,12 +82,31 @@ Geolocation and microphone features depend on browser permissions and support. F
 
 The weather module distinguishes invalid credentials, unknown cities, rate limits and network failures. AQI lookup has a second request path, while forecast records are aggregated into daily cards. These are useful examples of asynchronous API integration and partial-data handling.
 
-## Next improvements
+## Reliability and checks
 
-- Align forecast labels with actual provider coverage.
-- Add tests for API failures and forecast aggregation.
-- Introduce deployment-aware configuration and improve accessibility.
-- Review third-party resource loading and credential restrictions before publishing.
+```sh
+# Node.js 24; these checks need no provider keys or installed dependencies
+npm test
+npm run check
+```
+
+Automated tests cover city-local day boundaries, zero coordinates, wind-unit conversion, malformed forecast rows, safe provider text rendering, overlapping city requests and API error states. GitHub Actions runs them on pushes and pull requests. Tests use controlled fixtures; they do not validate provider uptime or a live API account.
+
+Weather and both forecast panels stay associated with the latest requested city. One forecast request populates both panels. Wind readings are converted from metres per second to km/h; sunrise, sunset and forecast times use the selected city's provider offset.
+
+## Interview walkthrough
+
+1. Explain the asynchronous flow from city search to current conditions and one shared forecast response.
+2. Demonstrate a valid search, an unknown city and recovery after an API failure.
+3. Run the regression suite and explain why `(0, 0)` is valid, how city-local midnight changes aggregation, and how a request sequence prevents stale responses.
+4. Discuss the tradeoff between a static frontend and a backend proxy: browser-visible provider keys, quotas, caching and deployment configuration.
+
+## Remaining boundaries
+
+- Live weather, air quality, map tiles and voice features depend on providers and browser permissions.
+- Provider keys are browser-visible. A production proxy and key restrictions remain deployment work.
+- The provider supplies a fixed city UTC offset; this does not model a future daylight-saving transition within the forecast window.
+- Browser accessibility and end-to-end provider integration need additional coverage.
 
 ## License
 
