@@ -1,3 +1,4 @@
+import { coordinatesValid, windKmh, cityDate, validForecastRows, aggregateDailyForecast, escapeHTML } from "./weather-data.mjs";
 import Capitals from "../Capitals.js";
 import { translations, getUserLanguage } from "../../../lang/translation.js";
 import config from "../config/app-config.js";
@@ -8,20 +9,21 @@ const userLang = getUserLanguage() || "en-US";
 let isCelcius = true;
 let selectedCity;
 
-function formatAMPM(date) {
-  return date.toLocaleString(translations[userLang].formattingLocale, {
+function formatAMPM(date, offset = 0) {
+  return new Date(date.getTime() + offset * 1000).toLocaleString(translations[userLang].formattingLocale, {
+    timeZone: "UTC",
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
-const AirQuality = (city) => {
+const AirQuality = (city, requestId) => {
   fetchAirQuality(city)
-    .then((aqi) => updateAirQuality(aqi))
+    .then((aqi) => { if (requestId === weather._requestId) updateAirQuality(aqi); })
     .catch(() => {
       fetchAirQualityFeed(city)
-        .then((aqi) => updateAirQuality(aqi))
-        .catch((error) => handleAirQualityError(error, city));
+        .then((aqi) => { if (requestId === weather._requestId) updateAirQuality(aqi); })
+        .catch((error) => { if (requestId === weather._requestId) handleAirQualityError(error, city); });
     });
 };
 
@@ -39,7 +41,7 @@ const fetchAirQuality = (city) => {
       if (!data || data.status !== "ok" || !data.data || !Array.isArray(data.data) || data.data.length === 0) throw new Error("AQI_NO_DATA");
       for (const station of data.data) {
         const aqi = Number(station.aqi);
-        if (!isNaN(aqi) && aqi > 0) return aqi;
+        if (!isNaN(aqi) && aqi >= 0) return aqi;
       }
       throw new Error("AQI_INVALID_DATA");
     })
@@ -59,7 +61,7 @@ const fetchAirQualityFeed = (city) => {
     .then((data) => {
       if (!data || data.status !== "ok" || !data.data) throw new Error("AQI_NO_DATA");
       const aqi = Number(data.data.aqi);
-      if (isNaN(aqi) || aqi <= 0) throw new Error("AQI_INVALID_DATA");
+      if (isNaN(aqi) || aqi < 0) throw new Error("AQI_INVALID_DATA");
       return aqi;
     })
     .catch((error) => { clearTimeout(timeoutId); throw error; });
@@ -115,14 +117,18 @@ const getAirQualityClass = (aqi) => {
 
 const weather = {
   _photoInterval: null,
+  _requestId: 0,
 
   fetchWeather: function (city = null, lat = null, lon = null) {
+    const requestId = ++this._requestId;
     let url;
+    if (!config.API_KEY) { this.handleWeatherError(new Error("API_KEY_INVALID"), city); return; }
     const lang = (translations[userLang] && translations[userLang].apiLang) || "en";
 
-    if (lat && lon) {
+    if (coordinatesValid(lat, lon)) {
       url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${config.API_KEY}&lang=${lang}`;
     } else {
+      if (typeof city !== "string" || !city.trim()) { this.handleWeatherError(new Error("CITY_NOT_FOUND"), city); return; }
       let isCountry = false;
       let index;
       for (let i = 0; i < Capitals.length; i++) {
@@ -131,7 +137,7 @@ const weather = {
         }
       }
       if (isCountry) city = Capitals[index].city;
-      url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${config.API_KEY}&lang=${lang}`;
+      url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${config.API_KEY}&lang=${lang}`;
     }
 
     this.showLoadingState();
@@ -139,7 +145,7 @@ const weather = {
     const timeoutId = setTimeout(() => controller.abort(), 10000);
     const self = this;
 
-    fetch(url, { signal: controller.signal })
+    return fetch(url, { signal: controller.signal })
       .then((response) => {
         clearTimeout(timeoutId);
         if (!response.ok) {
@@ -154,61 +160,55 @@ const weather = {
         return response.json();
       })
       .then((data) => {
-        if (!data || !data.main || !data.weather || !data.weather[0]) throw new Error("INVALID_DATA");
+        if (requestId !== self._requestId) return;
+        if (!data || !data.main || !data.weather || !data.weather[0] || !coordinatesValid(data.coord?.lat, data.coord?.lon)) throw new Error("INVALID_DATA");
         self.hideLoadingState();
         const tempEl = document.getElementById("temp");
         if (tempEl) tempEl.style.display = "block";
         self.displayWeather(data, city);
-        self.fetch24hForecast(data.coord.lat, data.coord.lon);
-        self.fetch7DayForecast(data.coord.lat, data.coord.lon);
+        self.fetchForecast(data.coord.lat, data.coord.lon, requestId);
       })
       .catch((error) => {
         clearTimeout(timeoutId);
+        if (requestId !== self._requestId) return;
         self.hideLoadingState();
         self.handleWeatherError(error, city);
       });
   },
 
-  fetch24hForecast: function (lat, lon) {
-    const ticker = document.getElementById("forecast-ticker");
-    if (!ticker) return;
-
-    const lang = (translations[userLang] && translations[userLang].apiLang) || "en";
-    const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${config.API_KEY}&lang=${lang}&cnt=8`;
-
+  fetchForecast: async function (lat, lon, requestId = this._requestId) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
-
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        clearTimeout(timeoutId);
-        if (!response.ok) throw new Error("Forecast fetch failed");
-        return response.json();
-      })
-      .then((data) => {
-        if (!data || !data.list || data.list.length === 0) {
-          ticker.innerHTML = `<div class="forecast-error">No forecast data available</div>`;
-          return;
-        }
-        this.renderForecastTicker(data.list);
-      })
-      .catch((error) => {
-        clearTimeout(timeoutId);
-        console.warn("24h forecast fetch failed:", error.message);
-        ticker.innerHTML = `<div class="forecast-error">Forecast unavailable</div>`;
-      });
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${config.API_KEY}`;
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error("Forecast unavailable");
+      const data = await response.json();
+      if (requestId !== this._requestId) return;
+      const rows = validForecastRows(data.list);
+      if (!rows.length) throw new Error("No forecast data available");
+      const offset = Number.isFinite(data.city?.timezone) ? data.city.timezone : 0;
+      this.renderForecastTicker(rows.slice(0, 8), offset);
+      this.render7DayForecast(aggregateDailyForecast(rows, offset));
+    } catch (error) {
+      if (requestId !== this._requestId) return;
+      for (const id of ["forecast-ticker", "forecast-week"]) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = "Forecast unavailable";
+      }
+    } finally { clearTimeout(timeout); }
   },
 
-  renderForecastTicker: function (items) {
+  renderForecastTicker: function (items, offset = 0) {
     const ticker = document.getElementById("forecast-ticker");
     if (!ticker) return;
 
     ticker.innerHTML = "";
 
     items.forEach((item, idx) => {
-      const itemTime = new Date(item.dt * 1000);
-      const isNow = idx === 0;
-      const timeLabel = isNow ? "Now" : itemTime.toLocaleTimeString(translations[userLang].formattingLocale, { hour: "numeric", hour12: true });
+      const itemTime = cityDate(item.dt, offset);
+      const isNow = false;
+      const timeLabel = isNow ? "Now" : itemTime.toLocaleTimeString(translations[userLang].formattingLocale, { hour: "numeric", hour12: true, timeZone: "UTC" });
       const temp = Math.round(item.main.temp);
       const icon = item.weather[0].icon;
 
@@ -216,112 +216,14 @@ const weather = {
       el.className = `forecast-item${isNow ? " now" : ""}`;
       el.innerHTML = `
         <div class="forecast-time">${timeLabel}</div>
-        <div class="forecast-icon"><img src="https://openweathermap.org/img/wn/${icon}.png" alt="${item.weather[0].description}" /></div>
+        <div class="forecast-icon"><img src="https://openweathermap.org/img/wn/${icon}.png" alt="${escapeHTML(item.weather[0].description)}" /></div>
         <div class="forecast-temp">${temp}°</div>
       `;
       ticker.appendChild(el);
     });
   },
 
-  fetch7DayForecast: function (lat, lon) {
-    const container = document.getElementById("forecast-week");
-    if (!container) return;
-
-    const lang = (translations[userLang] && translations[userLang].apiLang) || "en";
-    const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${config.API_KEY}&lang=${lang}`;
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
-
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        clearTimeout(timeoutId);
-        if (!response.ok) throw new Error("Forecast fetch failed");
-        return response.json();
-      })
-      .then((data) => {
-        if (!data || !data.list || data.list.length === 0) {
-          container.innerHTML = `<div class="forecast-error">No forecast data available</div>`;
-          return;
-        }
-        const daily = this.aggregateDailyForecast(data.list);
-        this.render7DayForecast(daily);
-      })
-      .catch((error) => {
-        clearTimeout(timeoutId);
-        console.warn("7-day forecast fetch failed:", error.message);
-        container.innerHTML = `<div class="forecast-error">Forecast unavailable</div>`;
-      });
-  },
-
-  aggregateDailyForecast: function (list) {
-    const dayMap = {};
-    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-    list.forEach((item) => {
-      const date = new Date(item.dt * 1000);
-      const dateStr = date.toISOString().split("T")[0];
-
-      if (!dayMap[dateStr]) {
-        dayMap[dateStr] = {
-          date: date,
-          dayName: dayNames[date.getDay()],
-          temps: [],
-          icons: [],
-          descriptions: [],
-          humidity: [],
-        };
-      }
-
-      dayMap[dateStr].temps.push(item.main.temp);
-      dayMap[dateStr].icons.push(item.weather[0].icon);
-      dayMap[dateStr].descriptions.push(item.weather[0].description);
-      dayMap[dateStr].humidity.push(item.main.humidity);
-    });
-
-    const today = new Date().toISOString().split("T")[0];
-    const result = [];
-    const seen = {};
-
-    for (const key of Object.keys(dayMap)) {
-      if (seen[key]) continue;
-      seen[key] = true;
-
-      const day = dayMap[key];
-      const avgTemp = Math.round(day.temps.reduce((a, b) => a + b, 0) / day.temps.length);
-      const maxTemp = Math.round(Math.max(...day.temps));
-      const minTemp = Math.round(Math.min(...day.temps));
-
-      const iconCounts = {};
-      day.icons.forEach((ic) => { iconCounts[ic] = (iconCounts[ic] || 0) + 1; });
-      const mainIcon = Object.keys(iconCounts).reduce((a, b) => iconCounts[a] > iconCounts[b] ? a : b);
-
-      const descCounts = {};
-      day.descriptions.forEach((d) => { descCounts[d] = (descCounts[d] || 0) + 1; });
-      const mainDesc = Object.keys(descCounts).reduce((a, b) => descCounts[a] > descCounts[b] ? a : b);
-
-      let label;
-      if (key === today) {
-        label = "Today";
-      } else {
-        label = day.dayName.substring(0, 3);
-      }
-
-      result.push({
-        label,
-        icon: mainIcon,
-        description: mainDesc,
-        avgTemp,
-        maxTemp,
-        minTemp,
-        humidity: Math.round(day.humidity.reduce((a, b) => a + b, 0) / day.humidity.length),
-      });
-
-      if (result.length >= 7) break;
-    }
-
-    return result;
-  },
+  aggregateDailyForecast,
 
   render7DayForecast: function (days) {
     const container = document.getElementById("forecast-week");
@@ -334,8 +236,8 @@ const weather = {
       el.className = "forecast-day";
       el.innerHTML = `
         <span class="forecast-day-name">${day.label}</span>
-        <img class="forecast-day-icon" src="https://openweathermap.org/img/wn/${day.icon}.png" alt="${day.description}" />
-        <span class="forecast-day-desc">${day.description}</span>
+        <img class="forecast-day-icon" src="https://openweathermap.org/img/wn/${day.icon}.png" alt="${escapeHTML(day.description)}" />
+        <span class="forecast-day-desc">${escapeHTML(day.description)}</span>
         <div class="forecast-day-temps">
           <span class="forecast-day-hi">${day.maxTemp}°</span>
           <span class="forecast-day-lo">${day.minTemp}°</span>
@@ -397,7 +299,7 @@ const weather = {
     let date2 = new Date(sunset * 1000);
     const { lat, lon } = data.coord;
 
-    try { AirQuality(city || name); } catch (aqError) { console.warn("Air Quality fetch failed:", aqError); }
+    try { AirQuality(city || name, this._requestId); } catch (aqError) { console.warn("Air Quality fetch failed:", aqError); }
 
     setTimeout(() => {
       if (window._weatherAlerts) window._weatherAlerts.checkWeatherConditions(data, isCelcius);
@@ -467,7 +369,7 @@ const weather = {
     if (humidityEl) humidityEl.innerText = `${humidity}%`;
 
     const windEl = document.getElementById("wind");
-    if (windEl) windEl.innerText = `${speed} km/h`;
+    if (windEl) windEl.innerText = `${windKmh(speed) ?? "N/A"} km/h`;
 
     const pressureEl = document.getElementById("pressure");
     if (pressureEl) pressureEl.innerText = `${pressure} hPa`;
@@ -482,10 +384,10 @@ const weather = {
     if (weatherEl) weatherEl.classList.remove("loading");
 
     const sunriseEl = document.getElementById("sunrise");
-    if (sunriseEl) sunriseEl.innerText = formatAMPM(date1);
+    if (sunriseEl) sunriseEl.innerText = formatAMPM(date1, data.timezone || 0);
 
     const sunsetEl = document.getElementById("sunset");
-    if (sunsetEl) sunsetEl.innerText = formatAMPM(date2);
+    if (sunsetEl) sunsetEl.innerText = formatAMPM(date2, data.timezone || 0);
 
     this.updateLastUpdated();
 
@@ -529,6 +431,7 @@ const weather = {
     const cityElement = document.getElementById("city");
     const tempElement = document.getElementById("temp");
     if (weatherElement) weatherElement.classList.add("loading");
+    for (const id of ["forecast-ticker", "forecast-week", "AirQuality"]) { const element = document.getElementById(id); if (element) element.textContent = "Loading..."; }
     if (cityElement) cityElement.innerHTML = translations[userLang].loading || "Loading weather data...";
     if (tempElement) tempElement.style.display = "none";
   },
@@ -580,6 +483,7 @@ const weather = {
         }
     }
 
+    for (const id of ["forecast-ticker", "forecast-week", "AirQuality"]) { const element = document.getElementById(id); if (element) element.textContent = "Unavailable"; }
     toastFunction(errorMessage, toastType, 6000);
   },
 };
