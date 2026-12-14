@@ -4,6 +4,7 @@ export class WeatherAlerts {
     this.safetyModal = document.getElementById("safety-modal-overlay");
     this.safetyModalContent = document.getElementById("safety-modal-content");
     this.closeModalBtn = document.getElementById("close-safety-modal");
+    this.alertTimers = new Set();
     this.setupEventListeners();
   }
 
@@ -55,6 +56,8 @@ export class WeatherAlerts {
   }
 
   displayAlerts(alerts) {
+    for (const timer of this.alertTimers) clearTimeout(timer);
+    this.alertTimers.clear();
     this.alertsContainer.innerHTML = "";
     alerts.forEach((alert, index) => {
       const alertElement = document.createElement("div");
@@ -67,7 +70,11 @@ export class WeatherAlerts {
         </div>
         <div class="alert-message">${alert.message}</div>`;
       alertElement.addEventListener("click", () => this.showSafetyTips(alert.type));
-      setTimeout(() => { this.alertsContainer.appendChild(alertElement); }, index * 200);
+      const timer = setTimeout(() => {
+        this.alertTimers.delete(timer);
+        this.alertsContainer.appendChild(alertElement);
+      }, index * 200);
+      this.alertTimers.add(timer);
     });
   }
 
