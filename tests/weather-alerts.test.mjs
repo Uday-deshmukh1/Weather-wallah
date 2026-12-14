@@ -1,4 +1,3 @@
-﻿
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -66,4 +65,3 @@ test('current alerts retain order and release completed timer handles', async ()
   assert.match(container.children[1].innerHTML, /Second/);
   assert.equal(alerts.alertTimers.size, 0);
 });
-
