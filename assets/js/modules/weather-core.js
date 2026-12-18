@@ -391,7 +391,6 @@ const weather = {
 
     this.updateLastUpdated();
 
-    // Save to recent searches
     this.addToRecentSearches(name);
   },
 

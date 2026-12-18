@@ -1,4 +1,4 @@
-// Pure provider-data helpers, shared by the browser and Node regression tests.
+
 export function coordinatesValid(lat, lon) {
   return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 }

@@ -1,4 +1,4 @@
-// Using https://openweathermap.org/current#multi to get correct apiLang
+
 
 export function getUserLanguage() {
 
@@ -290,9 +290,6 @@ export const translations = {
   }
 };
 
-// en-US is valid, but "en" only too
-// Therefore we add the language without the country code too
-// To prevent error for stuff like en-GB, we do it manually
 translations["en"] = translations["en-US"];
 translations["pt"] = translations["pt-BR"];
 translations["de"] = translations["de-DE"];
