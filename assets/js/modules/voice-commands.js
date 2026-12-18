@@ -63,9 +63,9 @@ export class VoiceWeatherCommands {
   toggleListening() {
     if (!this.recognition) return;
     if (this.isListening) {
-      try { this.recognition.stop(); } catch (e) { /* ignore */ }
+      try { this.recognition.stop(); } catch (e) {              }
     } else {
-      try { this.recognition.start(); } catch (e) { /* ignore */ }
+      try { this.recognition.start(); } catch (e) {              }
     }
   }
 

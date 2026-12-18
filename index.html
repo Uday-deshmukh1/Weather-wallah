@@ -41,7 +41,6 @@
   <div class="glow two"></div>
   <div class="glow three"></div>
 
-  <!-- ===== FLOATING NAVBAR ===== -->
   <nav class="floating-nav">
     <a href="#" class="nav-logo">
       <img src="./assets/icons/logo.png" alt="Weather Wallah" class="nav-logo-img">
@@ -54,13 +53,10 @@
     <div class="nav-actions"></div>
   </nav>
 
-  <!-- ===== MAIN DASHBOARD ===== -->
   <main class="dashboard">
 
-    <!-- ====== WEATHER PANEL ====== -->
     <section class="panel panel-weather panel-active" id="weather-panel">
 
-      <!-- Search Bar -->
       <div class="glass-card-sm search-inline">
         <div class="search-inline-inner">
           <input type="text" class="weather-component__search-bar" id="main-search" list="place"
@@ -77,19 +73,16 @@
         <div id="error-message" class="error-message" role="alert" hidden></div>
       </div>
 
-      <!-- Map Below Search -->
       <div class="glass-card map-card">
         <div class="map-city-label" id="map-city-label"></div>
         <div id="weather-map"></div>
       </div>
 
-      <!-- Date / Time -->
       <div class="glass-card-sm date-bar">
         <div id="date-time" class="date-text"></div>
         <div id="date-time2" class="time-text"></div>
       </div>
 
-      <!-- Current Weather Card -->
       <div class="glass-card current-weather-card" id="weather">
         <h1 id="city" class="city-name">___</h1>
 
@@ -108,7 +101,6 @@
           <span class="meta-hilo">H:<strong id="hi-temp">--</strong>° L:<strong id="lo-temp">--</strong>°</span>
         </div>
 
-        <!-- Metric Cards -->
         <div class="metric-grid">
           <div class="metric-card">
             <div class="metric-head"><span class="metric-label">Humidity</span><i class="fa-solid fa-droplet"></i></div>
@@ -133,7 +125,6 @@
         <div id="last-updated" class="last-updated"></div>
       </div>
 
-      <!-- Sunrise & Sunset -->
       <div class="glass-card sun-card">
         <div class="sun-item">
           <div class="sun-icon-wrap sunrise-glow"><i class="fa-solid fa-sun"></i></div>
@@ -146,7 +137,6 @@
         </div>
       </div>
 
-      <!-- Pressure & Visibility -->
       <div class="glass-card detail-card">
         <div class="detail-item">
           <div class="detail-icon"><i class="fa-solid fa-gauge-high"></i></div>
@@ -159,7 +149,6 @@
         </div>
       </div>
 
-      <!-- Next 24 Hours · 3-Hour Steps -->
       <div class="glass-card forecast-card">
         <h3 class="card-title"><i class="fa-regular fa-clock"></i> Next 24 Hours · 3-Hour Steps</h3>
         <div id="forecast-ticker" class="forecast-ticker">
@@ -167,7 +156,6 @@
         </div>
       </div>
 
-      <!-- 5-Day Forecast -->
       <div class="glass-card forecast-card">
         <h3 class="card-title"><i class="fa-regular fa-calendar"></i> 5-Day Forecast</h3>
         <div id="forecast-week" class="forecast-week">
@@ -175,7 +163,6 @@
         </div>
       </div>
 
-      <!-- What to Wear & What to Eat -->
       <div class="glass-card mood-card">
         <h3 class="card-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Suggestions</h3>
         <div id="mood-recommendations" class="mood-content">
@@ -185,10 +172,8 @@
 
     </section>
 
-    <!-- ====== ABOUT PANEL ====== -->
     <section class="panel panel-about" id="about-panel">
 
-      <!-- Developer ki Kundali -->
       <div class="glass-card developer-card about-full-width">
         <h3 class="card-title"><i class="fa-solid fa-user"></i> Developer ki Kundali</h3>
         <div class="developer-avatar">
@@ -205,7 +190,6 @@
         </div>
       </div>
 
-      <!-- App Logo Card -->
       <div class="glass-card about-logo-card about-full-width">
         <div class="logo-glow-ring">
           <img src="./assets/icons/logo.png" alt="Weather Wallah" class="about-logo-img">
@@ -215,7 +199,6 @@
         <p class="about-desc">Weather Wallah ek simple aur powerful weather app hai jo aapko sab kuch ek jagah deta hai — live weather, forecasts, air quality, map, aur smart suggestions. Banaya hai Uday Deshmukh ne, dil se.</p>
       </div>
 
-      <!-- Project Highlights (README) -->
       <div class="glass-card about-full-width animate-on-scroll">
         <h3 class="card-title"><i class="fa-solid fa-star"></i> Project Highlights</h3>
         <div class="highlights-grid">
@@ -262,7 +245,6 @@
         </div>
       </div>
 
-      <!-- Tech Stack -->
       <div class="glass-card about-full-width animate-on-scroll">
         <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Tech Stack</h3>
         <div class="tech-grid">
@@ -309,7 +291,6 @@
 
   </main>
 
-  <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
     <div class="toast-content" role="group" aria-label="Notification">
       <div class="toast-icon" aria-hidden="true"></div>
@@ -320,10 +301,8 @@
     </div>
   </div>
 
-  <!-- Weather Alerts -->
   <div class="weather-alerts-container" id="weather-alerts"></div>
 
-  <!-- Safety Modal -->
   <div class="modal-overlay" id="safety-modal-overlay" style="display:none">
     <div class="safety-modal">
       <div class="modal-header">
@@ -334,12 +313,10 @@
     </div>
   </div>
 
-  <!-- Scroll to Top -->
   <button id="scroll-btn" class="scroll-top-btn" aria-label="Scroll to top">
     <i class="fa-solid fa-chevron-up"></i>
   </button>
 
-  <!-- Footer -->
   <footer class="site-footer">
     <a href="#top" class="smoothscroll scroll-top">
       <span class="icon-keyboard_arrow_up">&#8679;</span>

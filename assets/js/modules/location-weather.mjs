@@ -1,4 +1,4 @@
-/** Start weather lookup even when geolocation is unavailable or denied. */
+
 export function startLocationWeather({ geolocation, weather, notify, messages = {} }) {
   let settled = false;
   const fallback = (message) => {

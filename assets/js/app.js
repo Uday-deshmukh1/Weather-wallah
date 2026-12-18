@@ -13,7 +13,6 @@ const weatherAlerts = new WeatherAlerts();
 window._weatherAlerts = weatherAlerts;
 new NetworkMonitor();
 
-// ===== POPULATE DATALIST =====
 const place = document.querySelector("#place");
 if (place) {
   for (let i in CITY) {
@@ -24,7 +23,6 @@ if (place) {
   }
 }
 
-// ===== SEARCH HANDLERS =====
 function handleSearch(query) {
   if (query && query.trim()) {
     weather.search(query.trim());
@@ -42,7 +40,6 @@ document.querySelector(".weather-component__search-bar")?.addEventListener("keyu
   }
 });
 
-// ===== NAVIGATION / TABS =====
 function initNavigation() {
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -59,7 +56,6 @@ function initNavigation() {
   });
 }
 
-// ===== CLOCK =====
 const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -78,7 +74,6 @@ function updateClock() {
   }
 }
 
-// ===== SCROLL TO TOP =====
 function initScrollTop() {
   const scrollBtn = document.getElementById("scroll-btn");
   if (!scrollBtn) return;
@@ -88,7 +83,6 @@ function initScrollTop() {
   scrollBtn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
 }
 
-// ===== LOCATION & WEATHER =====
 function initLocationAndWeather() {
   startLocationWeather({
     geolocation: navigator.geolocation,
@@ -98,7 +92,6 @@ function initLocationAndWeather() {
   });
 }
 
-// ===== THEME MANAGER =====
 let themeManager = null;
 function initThemeManager() {
   try {
@@ -109,7 +102,6 @@ function initThemeManager() {
   } catch (error) { console.error("Failed to initialize Theme Manager:", error); }
 }
 
-// ===== SUGGESTIONS: WHAT TO WEAR & WHAT TO EAT =====
 function updateMoodRecommendations() {
   const weatherDesc = document.getElementById("description")?.textContent?.toLowerCase() || "";
   const tempText = document.getElementById("temp")?.textContent || "";
@@ -122,7 +114,6 @@ function updateMoodRecommendations() {
 function generateSmartRecommendations(weather, temp) {
   const recommendations = [];
 
-  // ===== WHAT TO WEAR =====
   if (temp > 35) {
     recommendations.push({
       icon: "👔", title: "What to Wear",
@@ -155,7 +146,6 @@ function generateSmartRecommendations(weather, temp) {
     });
   }
 
-  // ===== WHAT TO EAT =====
   if (temp > 30) {
     recommendations.push({
       icon: "🍽️", title: "What to Eat",
@@ -182,7 +172,6 @@ function generateSmartRecommendations(weather, temp) {
     });
   }
 
-  // ===== WEATHER-BASED ACTIVITIES =====
   if (weather.includes("sunny") || weather.includes("clear")) {
     recommendations.push({
       icon: "☀️", title: "Perfect For",
@@ -226,7 +215,6 @@ function displayMoodRecommendations(recommendations) {
   `).join("");
 }
 
-// ===== SCROLL ANIMATIONS =====
 function initScrollAnimations() {
   const animatedEls = document.querySelectorAll(".animate-on-scroll");
   if (!animatedEls.length) return;
@@ -245,7 +233,6 @@ function initScrollAnimations() {
   animatedEls.forEach((el) => observer.observe(el));
 }
 
-// Re-trigger animations when About tab is opened
 function watchAboutTab() {
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -261,7 +248,6 @@ function watchAboutTab() {
   });
 }
 
-// ===== INITIALIZE =====
 function initializeApp() {
   initParticleNetwork();
   initScrollTop();
@@ -279,7 +265,6 @@ function initializeApp() {
 
   new SmartNotifications();
 
-  // Watch for weather description changes to update suggestions
   const observer = new MutationObserver(() => {
     const desc = document.getElementById("description");
     if (desc && desc.textContent && desc.textContent !== "___") {
