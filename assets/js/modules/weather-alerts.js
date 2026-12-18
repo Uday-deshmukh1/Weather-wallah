@@ -1,3 +1,5 @@
+import { windKmh } from './weather-data.mjs';
+
 export class WeatherAlerts {
   constructor() {
     this.alertsContainer = document.getElementById("weather-alerts");
@@ -25,7 +27,8 @@ export class WeatherAlerts {
     const { main, wind } = weatherData;
     const temp = isCelcius ? main.temp : (main.temp * 9) / 5 + 32;
     const humidity = main.humidity;
-    const windSpeed = wind.speed;
+    const windSpeed = Number.isFinite(wind?.speed) && wind.speed >= 0 ? wind.speed : null;
+    const windDisplay = windKmh(windSpeed);
 
     const airQualityElement = document.querySelector("#AirQuality");
     const aqiText = airQualityElement ? airQualityElement.innerText : "";
@@ -41,8 +44,8 @@ export class WeatherAlerts {
       else if (temp < 14) alerts.push({ type: "critical", icon: "🥶", title: "Extreme Cold Warning", message: `Temperature: ${temp.toFixed(1)}°F - Risk of frostbite` });
     }
 
-    if (windSpeed > 20) alerts.push({ type: "critical", icon: "💨", title: "High Wind Warning", message: `Wind Speed: ${windSpeed} km/h - Avoid outdoor activities` });
-    else if (windSpeed > 15) alerts.push({ type: "warning", icon: "🌬️", title: "Moderate Wind Alert", message: `Wind Speed: ${windSpeed} km/h - Exercise caution outdoors` });
+    if (windSpeed > 20) alerts.push({ type: "critical", icon: "💨", title: "High Wind Warning", message: `Wind Speed: ${windDisplay} km/h - Avoid outdoor activities` });
+    else if (windSpeed > 15) alerts.push({ type: "warning", icon: "🌬️", title: "Moderate Wind Alert", message: `Wind Speed: ${windDisplay} km/h - Exercise caution outdoors` });
 
     if (aqi && !isNaN(aqi)) {
       if (aqi > 200) alerts.push({ type: "critical", icon: "🏭", title: "Poor Air Quality", message: `AQI: ${aqi} - Stay indoors, avoid outdoor exercise` });
