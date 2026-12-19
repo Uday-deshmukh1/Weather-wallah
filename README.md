@@ -7,7 +7,7 @@ A browser-based weather dashboard that combines current conditions, forecast sum
 ## The problem
 
 Planning a commute or an outdoor activity often means checking several sources for temperature, weather changes and local conditions. Weather Wallah brings those views together and adds simple weather-based suggestions.
-
+__
 ## Features
 
 - City search and browser geolocation.
