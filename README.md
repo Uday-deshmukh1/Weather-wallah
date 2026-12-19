@@ -84,12 +84,6 @@ The weather module distinguishes invalid credentials, unknown cities, rate limit
 
 ## Reliability and checks
 
-```sh
-# Node.js 24; these checks need no provider keys or installed dependencies
-npm test
-npm run check
-```
-
 Automated tests cover city-local day boundaries, zero coordinates, wind-unit conversion, malformed forecast rows, safe provider text rendering, overlapping city requests and API error states. GitHub Actions runs them on pushes and pull requests. Tests use controlled fixtures; they do not validate provider uptime or a live API account.
 
 Weather and both forecast panels stay associated with the latest requested city. One forecast request populates both panels. Wind readings are converted from metres per second to km/h; sunrise, sunset and forecast times use the selected city's provider offset.
