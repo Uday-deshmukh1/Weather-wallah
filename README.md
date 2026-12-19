@@ -94,13 +94,6 @@ Automated tests cover city-local day boundaries, zero coordinates, wind-unit con
 
 Weather and both forecast panels stay associated with the latest requested city. One forecast request populates both panels. Wind readings are converted from metres per second to km/h; sunrise, sunset and forecast times use the selected city's provider offset.
 
-## Interview walkthrough
-
-1. Explain the asynchronous flow from city search to current conditions and one shared forecast response.
-2. Demonstrate a valid search, an unknown city and recovery after an API failure.
-3. Run the regression suite and explain why `(0, 0)` is valid, how city-local midnight changes aggregation, and how a request sequence prevents stale responses.
-4. Discuss the tradeoff between a static frontend and a backend proxy: browser-visible provider keys, quotas, caching and deployment configuration.
-
 ## Remaining boundaries
 
 - Live weather, air quality, map tiles and voice features depend on providers and browser permissions.
